@@ -2,11 +2,38 @@
 	<head>
 		<link rel="stylesheet" href="styles.css">
 		<link rel="icon" href="favicon.ico"/>
-		<script src="ScriptBuilder.js"></script>
 	</head>
 	<title>Erik Ostlind</title>
 	<body onload="handleClick('slide')">
-		<script type="application/javascript">					
+		<script type="application/javascript">
+			waitForElementToDisplay("iframe",function(){
+				console.log("found");
+				var iframe = document.getElementsByTagName("iframe")[0];
+				iframe.onload = function(){
+					console.log('loaded');
+					var innerDoc = iframe.contentDocument || iframe.contentWindow.document;
+					innerDoc.getElementsByClassName("scratchpad-wrap-outer")[0].children[0].css("max-width", "none !IMPORTANT");
+				}
+			},100,5000);
+
+			function waitForElementToDisplay(selector, callback, checkFrequencyInMs, timeoutInMs) {
+			  var startTimeInMs = Date.now();
+			  (function loopSearch() {
+				if (document.querySelector(selector) != null) {
+				  callback();
+				  return;
+				}
+				else {
+				  setTimeout(function () {
+					if (timeoutInMs && Date.now() - startTimeInMs > timeoutInMs)
+					  return;
+					loopSearch();
+				  }, checkFrequencyInMs);
+				}
+			  })();
+			}
+			
+			
 			function handleClick(type) {
 				document.getElementById("script").remove();
 				var iframes = document.getElementsByTagName("IFRAME");
@@ -15,10 +42,7 @@
 				}
 				if(type === 'bawk'){
 					document.getElementsByTagName("BODY")[0].style.background = "linear-gradient(180deg, #777676, #000)";
-					var script = document.createElement("script")
-					var url = "https://www.khanacademy.org/computer-programming/asteroidsphysics/6183045552947200/embed.js?editor=no&buttons=no&author=no&embed=yes&width=600&height=600";
-					script.text = getScriptContent(url)
-					script.id = "script"
+					var script = setScriptTag("https://www.khanacademy.org/computer-programming/asteroidsphysics/6183045552947200/embed.js?editor=no&buttons=no&author=no&embed=yes&width=600px&height=600px");
 					var canvas = document.getElementById("canvas");
 					canvas.append(script);
 					canvas.style["border-bottom-left-radius"] = 0;
@@ -30,14 +54,11 @@
 					document.getElementById("bawk").style.display = "none";
 				}
 				else if(type === 'slide'){
-					document.getElementsByTagName("BODY")[0].style.background = "#c4f8ff";
+					document.getElementsByTagName("BODY")[0].style.background = "#bfc2cb";
 					var dim = Math.max(document.documentElement.clientHeight || 0, window.innerHeight || 0) * 1.0;
 					var width = Math.min(window.innerWidth * 0.90, 1200);
 					var height = window.innerHeight * 0.99;
-					var script = document.createElement("script")
-					var url = "https://www.khanacademy.org/computer-programming/slide/6654911938871296/embed.js?editor=no&buttons=no&author=no&embed=yes&width="+width+"&height="+height;
-					script.text = getScriptContent(url)
-					script.id = "script"
+					var script = setScriptTag("https://www.khanacademy.org/computer-programming/slide/6654911938871296/embed.js?editor=no&buttons=no&author=no&embed=yes&width="+width+"px&height="+height+"px");
 					var canvas = document.getElementById("canvas");
 					canvas.append(script);
 					canvas.style["border-bottom-left-radius"] = "10px";
@@ -49,14 +70,20 @@
 					document.getElementById("slide").style.display = "none";
 				}
 			}
+			
+			function setScriptTag(url){
+				var script = document.createElement("script");
+				script.src = url;
+				script.id = "script";
+				script.crossorigin="anonymous";
+				return script;
+			}
 		</script>
 		<div class="container">
 			<div class="canvas" id="canvas">
-				<script id="script" src=""></script>
+				<script id="script" src="" crossorigin="anonymous"></script>
 			</div>
 			<div class="dropdown" id="dropdown">
-				<div class="dropdown-bounds"></div>
-				<span class="dropdown-header">Controls</span>
 				<div class="dropdown-content">
 					<table>
 						<tr>
@@ -76,6 +103,10 @@
 							<td>Shoot</td>
 						</tr>
 						<tr>
+							<td>M</td>
+							<td>Mute</td>
+						</tr>
+						<tr>
 							<td>R</td>
 							<td>Restart</td>
 						</tr>
@@ -85,6 +116,7 @@
 						</tr>
 					</table>
 				</div>
+				<span class="dropdown-header">Controls</span>
 			</div>
 		</div>
 		<div class="info">
