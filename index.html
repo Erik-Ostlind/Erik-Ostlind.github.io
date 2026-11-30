@@ -1,62 +1,90 @@
+<!DOCTYPE html>
 <html>
 	<head>
+		<meta charset="utf-8">
+		<title>Erik Ostlind</title>
 		<link rel="stylesheet" href="styles.css">
 		<link rel="icon" href="favicon.ico"/>
-		<script src="ScriptBuilder.js"></script>
 	</head>
-	<title>Erik Ostlind</title>
 	<body onload="handleClick('slide')">
-		<script type="application/javascript">					
-			function handleClick(type) {
-				document.getElementById("script").remove();
-				var iframes = document.getElementsByTagName("IFRAME");
-				while(iframes.length) {
-				  iframes[0].parentNode.removeChild(iframes[0]);
+		<script src="asteroids.js"></script>
+		<script src="slide.js"></script>
+		<script type="application/javascript">
+			// The page hosts two local three.js programs directly (no iframes, no external embeds):
+			//   'slide' -> SlideAnimation (slide.js)    'bawk' -> AsteroidsGame (asteroids.js)
+			var THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+			var threePromise = import(THREE_URL);
+			var running = null;       // controller of the program currently mounted ({stop})
+			var currentType = null;
+			var mountToken = 0;       // guards against quick switching while three.js is still loading
+
+			function sizeFor(type) {
+				if (type === 'bawk') {
+					return {width: 600, height: 600};
 				}
-				if(type === 'bawk'){
+				return {
+					width: Math.min(window.innerWidth * 0.90, 1200),
+					height: window.innerHeight * 0.99
+				};
+			}
+
+			function applySize(type) {
+				var canvas = document.getElementById("canvas");
+				var size = sizeFor(type);
+				canvas.style.width = size.width + "px";
+				canvas.style.height = size.height + "px";
+			}
+
+			function handleClick(type) {
+				var canvas = document.getElementById("canvas");
+
+				// stop whatever is running
+				if (running) {
+					running.stop();
+					running = null;
+				}
+				canvas.innerHTML = "";
+
+				if (type === 'bawk') {
 					document.getElementsByTagName("BODY")[0].style.background = "linear-gradient(180deg, #777676, #000)";
-					var script = document.createElement("script")
-					var url = "https://www.khanacademy.org/computer-programming/asteroidsphysics/6183045552947200/embed.js?editor=no&buttons=no&author=no&embed=yes&width=600&height=600";
-					script.text = getScriptContent(url)
-					script.id = "script"
-					var canvas = document.getElementById("canvas");
-					canvas.append(script);
 					canvas.style["border-bottom-left-radius"] = 0;
 					canvas.style["border-bottom-right-radius"] = 0;
-					canvas.style.width = "600px";
-					canvas.style.height = "600px";
 					document.getElementById("dropdown").style.display = "block";
 					document.getElementById("slide").style.display = "block";
 					document.getElementById("bawk").style.display = "none";
 				}
-				else if(type === 'slide'){
-					document.getElementsByTagName("BODY")[0].style.background = "#c4f8ff";
-					var dim = Math.max(document.documentElement.clientHeight || 0, window.innerHeight || 0) * 1.0;
-					var width = Math.min(window.innerWidth * 0.90, 1200);
-					var height = window.innerHeight * 0.99;
-					var script = document.createElement("script")
-					var url = "https://www.khanacademy.org/computer-programming/slide/6654911938871296/embed.js?editor=no&buttons=no&author=no&embed=yes&width="+width+"&height="+height;
-					script.text = getScriptContent(url)
-					script.id = "script"
-					var canvas = document.getElementById("canvas");
-					canvas.append(script);
+				else if (type === 'slide') {
+					document.getElementsByTagName("BODY")[0].style.background = "#bfc2cb";
 					canvas.style["border-bottom-left-radius"] = "10px";
 					canvas.style["border-bottom-right-radius"] = "10px";
-					canvas.style.width = width+"px";
-					canvas.style.height = height+"px";
 					document.getElementById("dropdown").style.display = "none";
 					document.getElementById("bawk").style.display = "block";
 					document.getElementById("slide").style.display = "none";
 				}
+				canvas.style.overflow = "hidden";
+				currentType = type;
+				applySize(type);
+
+				var token = ++mountToken;
+				threePromise.then(function (THREE) {
+					if (token !== mountToken) { return; }     // user switched again meanwhile
+					var program = (type === 'bawk') ? window.AsteroidsGame : window.SlideAnimation;
+					running = program.start(canvas, THREE);
+				}).catch(function (e) {
+					console.error(e);
+					canvas.textContent = "Could not load three.js";
+				});
 			}
+
+			// the slide fills most of the window, so keep its container sized to the window
+			// (the slide itself resizes along with its container)
+			window.addEventListener("resize", function () {
+				if (currentType === 'slide') { applySize('slide'); }
+			});
 		</script>
 		<div class="container">
-			<div class="canvas" id="canvas">
-				<script id="script" src=""></script>
-			</div>
+			<div class="canvas" id="canvas"></div>
 			<div class="dropdown" id="dropdown">
-				<div class="dropdown-bounds"></div>
-				<span class="dropdown-header">Controls</span>
 				<div class="dropdown-content">
 					<table>
 						<tr>
@@ -85,6 +113,7 @@
 						</tr>
 					</table>
 				</div>
+				<span class="dropdown-header">Controls</span>
 			</div>
 		</div>
 		<div class="info">
@@ -101,7 +130,7 @@
 				<div id="slide" class="cover" style="display: none;">
 					<img src="./slide.png" width="80px" onclick="handleClick('slide')">
 				</div>
-			</div>		
+			</div>
 		</div>
 	</body>
 </html>
