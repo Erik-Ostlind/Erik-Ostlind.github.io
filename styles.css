@@ -53,6 +53,11 @@ p {
 	z-index: 1;
 }
 
+.container .canvas iframe {
+	width: 100% !IMPORTANT;
+	height: 100% !IMPORTTANT;
+}
+
 .dropdown {
 	position: relative;
 	width: 100%;
