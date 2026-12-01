@@ -3,6 +3,7 @@ body {
 	background: #c4f8ff;
 	transition: all 1s ease;
 	margin: 0px;
+	height: calc(100vh - 21px);
 }
 
 table {
@@ -131,4 +132,8 @@ p {
 	position: relative;
 	z-index: 2;
 	pointer-events: none;
+}
+
+.bawk, .slide {
+	height: 76px;
 }

@@ -19,7 +19,11 @@ const cos = a => Math.cos(a * DEG);
 const random = (a, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 
 /* ---------------- three.js setup ---------------- */
-const renderer = new THREE.WebGLRenderer({antialias: true});
+// The original never cleared the screen between frames (only one background(255) at startup), which is
+// what creates the smearing trails. So: keep the previous frame's pixels (preserveDrawingBuffer) and
+// never auto-clear; only the depth buffer is cleared per frame, to keep the in-frame painter's ordering.
+const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+renderer.autoClear = false;
 renderer.setClearColor(0xffffff, 1);
 renderer.domElement.style.display = 'block';
 container.appendChild(renderer.domElement);
@@ -113,6 +117,7 @@ function generateParams(profile) {
 const randomColor = () => [random(cmin, cmax), random(cmin, cmax), random(cmin, cmax)];
 
 function init() {
+    renderer.clear();          // equivalent of background(255) at (re)start
     objects = [];
     time = 1;
     ratio = Math.max(Math.max(width, height) / 800, 1);
@@ -284,6 +289,7 @@ function tick(now) {
     drawObjects();
     fills.upload();
     lines.upload();
+    renderer.clearDepth();
     renderer.render(scene, camera);
     time += 1;
 }
